@@ -26,3 +26,12 @@ It's a single static file. Open `index.html` in a browser, or serve it:
 python3 -m http.server 8000
 # → http://localhost:8000
 ```
+
+## Install as an app (PWA)
+
+Orbit is a progressive web app. When served over HTTPS (e.g. GitHub Pages), you can install it:
+
+- **Phone**: open the site, then "Add to Home Screen" (Safari share menu on iOS, Chrome menu on Android)
+- **Desktop**: click the install icon in the browser address bar
+
+It works offline after the first visit — a service worker caches the app, and goals live in localStorage.
