@@ -5,9 +5,9 @@ A single-page goal tracker built around one idea: **only a few goals belong in t
 ## The visual model
 
 - **Concentric tier rings** radiate from the center:
-  - **Aggressive growth** (center, gold) — the goals you're going hard after this season
-  - **Mild growth** (middle ring, blue) — steady improvement
-  - **Maintenance** (outer ring, green) — things you keep running, not growing
+  - **Core** (center, gold) — what this season is about
+  - **Inner circle** (middle ring, blue) — close, but not central
+  - **Outer circle** (outer ring, green) — on the radar
 - **Focus goals** (max 3) render as large circles clustered in the center — these are the goals you're actually pursuing this season.
 - Every other goal is a **smaller circle orbiting** on its tier's ring.
 

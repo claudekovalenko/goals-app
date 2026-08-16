@@ -11,9 +11,9 @@
     --panel-border: #2d333b;
     --text: #e6edf3;
     --text-dim: #8b949e;
-    --accent: #e8b339;          /* aggressive growth */
-    --mild: #58a6ff;            /* mild growth */
-    --maint: #3fb950;           /* maintenance */
+    --accent: #e8b339;          /* core */
+    --mild: #58a6ff;            /* inner circle */
+    --maint: #3fb950;           /* outer circle */
     --focus-fill: #21262d;
     --danger: #f85149;
   }
@@ -177,9 +177,9 @@
       <textarea id="g-notes" placeholder="Why it matters, next step…"></textarea>
       <label for="g-tier">Tier</label>
       <select id="g-tier">
-        <option value="aggressive">Aggressive growth — center</option>
-        <option value="mild">Mild growth — middle ring</option>
-        <option value="maintenance">Maintenance — outer ring</option>
+        <option value="core">Core — center</option>
+        <option value="inner">Inner circle — middle ring</option>
+        <option value="outer">Outer circle — outer ring</option>
       </select>
       <div class="checkbox-row">
         <input type="checkbox" id="g-focus">
@@ -195,9 +195,9 @@
     <div class="card">
       <h2>Tiers</h2>
       <div class="legend">
-        <div class="legend-item"><span class="legend-dot" style="background:var(--accent)"></span> Aggressive growth — go hard this season</div>
-        <div class="legend-item"><span class="legend-dot" style="background:var(--mild)"></span> Mild growth — steady improvement</div>
-        <div class="legend-item"><span class="legend-dot" style="background:var(--maint)"></span> Maintenance — keep it running</div>
+        <div class="legend-item"><span class="legend-dot" style="background:var(--accent)"></span> Core — what this season is about</div>
+        <div class="legend-item"><span class="legend-dot" style="background:var(--mild)"></span> Inner circle — close, but not central</div>
+        <div class="legend-item"><span class="legend-dot" style="background:var(--maint)"></span> Outer circle — on the radar</div>
       </div>
     </div>
 
@@ -213,17 +213,21 @@
   const STORAGE_KEY = 'orbit-goals-v1';
   const MAX_FOCUS = 3;
   const TIERS = {
-    aggressive:  { color: 'var(--accent)', raw: '#e8b339', label: 'Aggressive growth', radius: 150 },
-    mild:        { color: 'var(--mild)',   raw: '#58a6ff', label: 'Mild growth',       radius: 265 },
-    maintenance: { color: 'var(--maint)',  raw: '#3fb950', label: 'Maintenance',       radius: 375 },
+    core:  { color: 'var(--accent)', raw: '#e8b339', label: 'Core',         radius: 150 },
+    inner: { color: 'var(--mild)',   raw: '#58a6ff', label: 'Inner circle', radius: 265 },
+    outer: { color: 'var(--maint)',  raw: '#3fb950', label: 'Outer circle', radius: 375 },
   };
   const CX = 400, CY = 400;
 
   let goals = load();
   let selectedId = null;
 
+  const TIER_MIGRATION = { aggressive: 'core', mild: 'inner', maintenance: 'outer' };
   function load() {
-    try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
+    try {
+      const stored = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+      return stored.map(g => ({ ...g, tier: TIER_MIGRATION[g.tier] || g.tier }));
+    }
     catch { return []; }
   }
   function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(goals)); }
@@ -231,9 +235,9 @@
   function seedIfEmpty() {
     if (goals.length) return;
     goals = [
-      { id: uid(), name: 'Your big goal', notes: 'Edit or delete me — this is a focus goal.', tier: 'aggressive', focus: true },
-      { id: uid(), name: 'Read weekly', notes: '', tier: 'mild', focus: false },
-      { id: uid(), name: 'Stay on budget', notes: '', tier: 'maintenance', focus: false },
+      { id: uid(), name: 'Your big goal', notes: 'Edit or delete me — this is a focus goal.', tier: 'core', focus: true },
+      { id: uid(), name: 'Read weekly', notes: '', tier: 'inner', focus: false },
+      { id: uid(), name: 'Stay on budget', notes: '', tier: 'outer', focus: false },
     ];
     save();
   }
@@ -262,11 +266,11 @@
     for (const tier of Object.keys(TIERS)) {
       const ring = orbit.filter(g => g.tier === tier);
       const R = TIERS[tier].radius;
-      // aggressive non-focus goals orbit just outside the focus cluster
-      const effR = tier === 'aggressive' ? Math.max(R, focus.length > 1 ? 200 : 160) : R;
+      // core non-focus goals orbit just outside the focus cluster
+      const effR = tier === 'core' ? Math.max(R, focus.length > 1 ? 200 : 160) : R;
       ring.forEach((g, i) => {
-        const a = -Math.PI / 2 + (i * 2 * Math.PI / ring.length) + (tier === 'mild' ? 0.35 : tier === 'maintenance' ? 0.7 : 0);
-        positions.set(g.id, { x: CX + effR * Math.cos(a), y: CY + effR * Math.sin(a), r: tier === 'aggressive' ? 44 : tier === 'mild' ? 38 : 32 });
+        const a = -Math.PI / 2 + (i * 2 * Math.PI / ring.length) + (tier === 'inner' ? 0.35 : tier === 'outer' ? 0.7 : 0);
+        positions.set(g.id, { x: CX + effR * Math.cos(a), y: CY + effR * Math.sin(a), r: tier === 'core' ? 44 : tier === 'inner' ? 38 : 32 });
       });
     }
     return positions;
@@ -304,7 +308,7 @@
     svg.innerHTML = '';
 
     // concentric tier rings (drawn outer → inner)
-    const order = ['maintenance', 'mild', 'aggressive'];
+    const order = ['outer', 'inner', 'core'];
     for (const tier of order) {
       const t = TIERS[tier];
       svg.appendChild(el('circle', { cx: CX, cy: CY, r: t.radius, class: 'tier-ring', stroke: t.raw }));
@@ -364,7 +368,7 @@
       list.innerHTML = '<div class="empty-note">No goals yet — add your first one above.</div>';
       return;
     }
-    const tierRank = { aggressive: 0, mild: 1, maintenance: 2 };
+    const tierRank = { core: 0, inner: 1, outer: 2 };
     const sorted = [...goals].sort((a, b) => (b.focus - a.focus) || (tierRank[a.tier] - tierRank[b.tier]));
     for (const g of sorted) {
       const item = document.createElement('div');
@@ -410,7 +414,7 @@
     selectedId = null;
     nameIn.value = '';
     notesIn.value = '';
-    tierIn.value = 'aggressive';
+    tierIn.value = 'core';
     focusIn.checked = false;
     document.getElementById('form-title').textContent = 'Add a goal';
     document.getElementById('save-btn').textContent = 'Add goal';
