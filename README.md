@@ -8,14 +8,13 @@ A single-page goal tracker built around one idea: **only a few goals belong in t
   - **Core** (center, gold) — what this season is about
   - **Inner circle** (middle ring, blue) — close, but not central
   - **Outer circle** (outer ring, green) — on the radar
-- **Focus goals** (max 3) render as large circles clustered in the center — these are the goals you're actually pursuing this season.
+- **Focus goals** render as large circles clustered in the center — these are the goals you're actually pursuing this season. The cluster scales to hold however many you mark as focus.
 - Every other goal is a **smaller circle orbiting** on its tier's ring.
 
 ## Features
 
 - Add, edit, and delete goals with notes
 - Assign each goal a tier and optionally mark it as a focus goal
-- Hard cap of 3 focus goals — the app pushes back if you try to add a fourth
 - Click any circle (or list item) to edit it
 - Everything persists in your browser via localStorage — no server, no accounts
 
