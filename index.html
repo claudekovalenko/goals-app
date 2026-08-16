@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Orbit — Goal Tracker</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --panel: #161b22;
+    --panel-border: #2d333b;
+    --text: #e6edf3;
+    --text-dim: #8b949e;
+    --accent: #e8b339;          /* aggressive growth */
+    --mild: #58a6ff;            /* mild growth */
+    --maint: #3fb950;           /* maintenance */
+    --focus-fill: #21262d;
+    --danger: #f85149;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    padding: 20px 28px 8px;
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  header h1 { font-size: 22px; font-weight: 600; letter-spacing: 0.5px; }
+  header .subtitle { color: var(--text-dim); font-size: 14px; }
+  main {
+    flex: 1;
+    display: flex;
+    gap: 20px;
+    padding: 12px 28px 28px;
+    align-items: stretch;
+    flex-wrap: wrap;
+  }
+  #canvas-wrap {
+    flex: 1 1 560px;
+    min-width: 320px;
+    background: radial-gradient(circle at 50% 45%, #131a24 0%, var(--bg) 70%);
+    border: 1px solid var(--panel-border);
+    border-radius: 14px;
+    position: relative;
+    overflow: hidden;
+  }
+  svg { display: block; width: 100%; height: 100%; min-height: 560px; }
+
+  /* side panel */
+  #panel {
+    flex: 0 1 340px;
+    min-width: 300px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 12px;
+    padding: 18px;
+  }
+  .card h2 { font-size: 14px; text-transform: uppercase; letter-spacing: 1px; color: var(--text-dim); margin-bottom: 12px; }
+  label { display: block; font-size: 13px; color: var(--text-dim); margin: 10px 0 4px; }
+  input[type=text], textarea, select {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--panel-border);
+    border-radius: 8px;
+    color: var(--text);
+    padding: 8px 10px;
+    font-size: 14px;
+    font-family: inherit;
+  }
+  input:focus, textarea:focus, select:focus { outline: 1px solid var(--mild); }
+  textarea { resize: vertical; min-height: 54px; }
+  .row { display: flex; gap: 10px; }
+  .row > * { flex: 1; }
+  .checkbox-row { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 14px; }
+  .checkbox-row input { accent-color: var(--accent); width: 16px; height: 16px; }
+  button {
+    font-family: inherit;
+    font-size: 14px;
+    border: none;
+    border-radius: 8px;
+    padding: 9px 14px;
+    cursor: pointer;
+    transition: filter .15s;
+  }
+  button:hover { filter: brightness(1.15); }
+  .btn-primary { background: var(--accent); color: #1a1a1a; font-weight: 600; margin-top: 14px; width: 100%; }
+  .btn-ghost { background: transparent; color: var(--text-dim); border: 1px solid var(--panel-border); }
+  .btn-danger { background: transparent; color: var(--danger); border: 1px solid var(--danger); }
+
+  /* legend */
+  .legend { display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
+  .legend-item { display: flex; align-items: center; gap: 10px; color: var(--text-dim); }
+  .legend-dot { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+
+  /* goal list */
+  #goal-list { display: flex; flex-direction: column; gap: 8px; max-height: 320px; overflow-y: auto; }
+  .goal-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    background: var(--bg);
+    border: 1px solid var(--panel-border);
+    border-radius: 8px;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .goal-item:hover { border-color: var(--text-dim); }
+  .goal-item.selected { border-color: var(--accent); }
+  .goal-item .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .goal-item .tag {
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 10px;
+    color: #0d1117;
+    font-weight: 600;
+    flex: none;
+  }
+  .empty-note { color: var(--text-dim); font-size: 13px; font-style: italic; }
+
+  /* svg elements */
+  .tier-ring { fill: none; stroke-width: 1.5; opacity: 0.35; }
+  .tier-label { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; fill: var(--text-dim); opacity: 0.8; }
+  .goal-circle { cursor: pointer; transition: transform .2s; }
+  .goal-circle:hover { filter: brightness(1.25); }
+  .goal-circle.selected circle:first-of-type { stroke: #fff; stroke-width: 2.5; }
+  .goal-name { fill: var(--text); text-anchor: middle; pointer-events: none; font-weight: 600; }
+  .goal-sub { fill: var(--text-dim); text-anchor: middle; pointer-events: none; }
+
+  #tooltip {
+    position: absolute;
+    pointer-events: none;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 13px;
+    max-width: 240px;
+    display: none;
+    z-index: 5;
+    box-shadow: 0 6px 20px rgba(0,0,0,.5);
+  }
+  #tooltip .t-name { font-weight: 600; margin-bottom: 2px; }
+  #tooltip .t-notes { color: var(--text-dim); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Orbit</h1>
+  <span class="subtitle">A few goals at the center. Everything else in orbit.</span>
+</header>
+<main>
+  <div id="canvas-wrap">
+    <svg id="svg" viewBox="0 0 800 800" preserveAspectRatio="xMidYMid meet"></svg>
+    <div id="tooltip"></div>
+  </div>
+
+  <div id="panel">
+    <div class="card">
+      <h2 id="form-title">Add a goal</h2>
+      <label for="g-name">Goal</label>
+      <input type="text" id="g-name" placeholder="e.g. Launch the side project" maxlength="60">
+      <label for="g-notes">Notes (optional)</label>
+      <textarea id="g-notes" placeholder="Why it matters, next step…"></textarea>
+      <label for="g-tier">Tier</label>
+      <select id="g-tier">
+        <option value="aggressive">Aggressive growth — center</option>
+        <option value="mild">Mild growth — middle ring</option>
+        <option value="maintenance">Maintenance — outer ring</option>
+      </select>
+      <div class="checkbox-row">
+        <input type="checkbox" id="g-focus">
+        <label for="g-focus" style="margin:0; color:var(--text); cursor:pointer;">Focus goal (large, central — max 3)</label>
+      </div>
+      <button class="btn-primary" id="save-btn">Add goal</button>
+      <div class="row" id="edit-actions" style="display:none; margin-top:10px;">
+        <button class="btn-ghost" id="cancel-btn">Cancel</button>
+        <button class="btn-danger" id="delete-btn">Delete</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Tiers</h2>
+      <div class="legend">
+        <div class="legend-item"><span class="legend-dot" style="background:var(--accent)"></span> Aggressive growth — go hard this season</div>
+        <div class="legend-item"><span class="legend-dot" style="background:var(--mild)"></span> Mild growth — steady improvement</div>
+        <div class="legend-item"><span class="legend-dot" style="background:var(--maint)"></span> Maintenance — keep it running</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>All goals</h2>
+      <div id="goal-list"></div>
+    </div>
+  </div>
+</main>
+
+<script>
+(function () {
+  const STORAGE_KEY = 'orbit-goals-v1';
+  const MAX_FOCUS = 3;
+  const TIERS = {
+    aggressive:  { color: 'var(--accent)', raw: '#e8b339', label: 'Aggressive growth', radius: 150 },
+    mild:        { color: 'var(--mild)',   raw: '#58a6ff', label: 'Mild growth',       radius: 265 },
+    maintenance: { color: 'var(--maint)',  raw: '#3fb950', label: 'Maintenance',       radius: 375 },
+  };
+  const CX = 400, CY = 400;
+
+  let goals = load();
+  let selectedId = null;
+
+  function load() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
+    catch { return []; }
+  }
+  function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(goals)); }
+
+  function seedIfEmpty() {
+    if (goals.length) return;
+    goals = [
+      { id: uid(), name: 'Your big goal', notes: 'Edit or delete me — this is a focus goal.', tier: 'aggressive', focus: true },
+      { id: uid(), name: 'Read weekly', notes: '', tier: 'mild', focus: false },
+      { id: uid(), name: 'Stay on budget', notes: '', tier: 'maintenance', focus: false },
+    ];
+    save();
+  }
+  function uid() { return 'g' + Math.random().toString(36).slice(2, 10); }
+
+  // ---------- layout ----------
+  // Focus goals cluster at the center; non-focus goals sit on their tier's ring.
+  function layout() {
+    const positions = new Map();
+    const focus = goals.filter(g => g.focus);
+    const orbit = goals.filter(g => !g.focus);
+
+    // focus goals: 1 centered, 2-3 in a tight cluster
+    const fr = 78; // focus circle radius
+    if (focus.length === 1) {
+      positions.set(focus[0].id, { x: CX, y: CY, r: fr });
+    } else {
+      const spread = 90;
+      focus.forEach((g, i) => {
+        const a = -Math.PI / 2 + (i * 2 * Math.PI / focus.length);
+        positions.set(g.id, { x: CX + spread * Math.cos(a), y: CY + spread * Math.sin(a), r: fr - 10 });
+      });
+    }
+
+    // orbit goals grouped by tier, spaced evenly around their ring
+    for (const tier of Object.keys(TIERS)) {
+      const ring = orbit.filter(g => g.tier === tier);
+      const R = TIERS[tier].radius;
+      // aggressive non-focus goals orbit just outside the focus cluster
+      const effR = tier === 'aggressive' ? Math.max(R, focus.length > 1 ? 200 : 160) : R;
+      ring.forEach((g, i) => {
+        const a = -Math.PI / 2 + (i * 2 * Math.PI / ring.length) + (tier === 'mild' ? 0.35 : tier === 'maintenance' ? 0.7 : 0);
+        positions.set(g.id, { x: CX + effR * Math.cos(a), y: CY + effR * Math.sin(a), r: tier === 'aggressive' ? 44 : tier === 'mild' ? 38 : 32 });
+      });
+    }
+    return positions;
+  }
+
+  // ---------- render ----------
+  const svg = document.getElementById('svg');
+  const tooltip = document.getElementById('tooltip');
+
+  function el(name, attrs) {
+    const n = document.createElementNS('http://www.w3.org/2000/svg', name);
+    for (const k in attrs) n.setAttribute(k, attrs[k]);
+    return n;
+  }
+
+  function wrapText(textEl, str, maxChars) {
+    const words = str.split(/\s+/);
+    const lines = [];
+    let line = '';
+    for (const w of words) {
+      if ((line + ' ' + w).trim().length > maxChars && line) { lines.push(line); line = w; }
+      else line = (line + ' ' + w).trim();
+    }
+    if (line) lines.push(line);
+    const shown = lines.slice(0, 3);
+    if (lines.length > 3) shown[2] = shown[2].slice(0, maxChars - 1) + '…';
+    shown.forEach((l, i) => {
+      const t = el('tspan', { x: textEl.getAttribute('x'), dy: i === 0 ? `${-(shown.length - 1) * 0.55}em` : '1.1em' });
+      t.textContent = l;
+      textEl.appendChild(t);
+    });
+  }
+
+  function render() {
+    svg.innerHTML = '';
+
+    // concentric tier rings (drawn outer → inner)
+    const order = ['maintenance', 'mild', 'aggressive'];
+    for (const tier of order) {
+      const t = TIERS[tier];
+      svg.appendChild(el('circle', { cx: CX, cy: CY, r: t.radius, class: 'tier-ring', stroke: t.raw }));
+      const lbl = el('text', { x: CX, y: CY - t.radius - 8, class: 'tier-label', 'text-anchor': 'middle' });
+      lbl.textContent = t.label;
+      svg.appendChild(lbl);
+    }
+
+    const positions = layout();
+    // draw non-focus first so focus goals sit on top
+    const sorted = [...goals].sort((a, b) => (a.focus ? 1 : 0) - (b.focus ? 1 : 0));
+    for (const g of sorted) {
+      const p = positions.get(g.id);
+      if (!p) continue;
+      const t = TIERS[g.tier];
+      const grp = el('g', { class: 'goal-circle' + (g.id === selectedId ? ' selected' : '') });
+
+      if (g.focus) {
+        grp.appendChild(el('circle', { cx: p.x, cy: p.y, r: p.r + 8, fill: 'none', stroke: t.raw, 'stroke-width': 1, opacity: 0.5, 'stroke-dasharray': '3 5' }));
+      }
+      grp.appendChild(el('circle', { cx: p.x, cy: p.y, r: p.r, fill: g.focus ? 'var(--focus-fill)' : '#161b22', stroke: t.raw, 'stroke-width': g.focus ? 3 : 2 }));
+
+      const txt = el('text', { x: p.x, y: p.y + 4, class: 'goal-name', 'font-size': g.focus ? 15 : 12 });
+      wrapText(txt, g.name, g.focus ? 12 : 10);
+      grp.appendChild(txt);
+
+      if (g.focus) {
+        const sub = el('text', { x: p.x, y: p.y + p.r - 14, class: 'goal-sub', 'font-size': 10 });
+        sub.textContent = '★ FOCUS';
+        grp.appendChild(sub);
+      }
+
+      grp.addEventListener('click', () => selectGoal(g.id));
+      grp.addEventListener('mousemove', (e) => showTooltip(e, g));
+      grp.addEventListener('mouseleave', hideTooltip);
+      svg.appendChild(grp);
+    }
+
+    renderList();
+  }
+
+  function showTooltip(e, g) {
+    const wrap = document.getElementById('canvas-wrap').getBoundingClientRect();
+    tooltip.style.display = 'block';
+    tooltip.innerHTML = '<div class="t-name">' + esc(g.name) + '</div>' +
+      '<div class="t-notes">' + esc(TIERS[g.tier].label) + (g.notes ? ' — ' + esc(g.notes) : '') + '</div>';
+    tooltip.style.left = Math.min(e.clientX - wrap.left + 14, wrap.width - 250) + 'px';
+    tooltip.style.top = (e.clientY - wrap.top + 14) + 'px';
+  }
+  function hideTooltip() { tooltip.style.display = 'none'; }
+  function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+
+  function renderList() {
+    const list = document.getElementById('goal-list');
+    list.innerHTML = '';
+    if (!goals.length) {
+      list.innerHTML = '<div class="empty-note">No goals yet — add your first one above.</div>';
+      return;
+    }
+    const tierRank = { aggressive: 0, mild: 1, maintenance: 2 };
+    const sorted = [...goals].sort((a, b) => (b.focus - a.focus) || (tierRank[a.tier] - tierRank[b.tier]));
+    for (const g of sorted) {
+      const item = document.createElement('div');
+      item.className = 'goal-item' + (g.id === selectedId ? ' selected' : '');
+      const tag = document.createElement('span');
+      tag.className = 'tag';
+      tag.style.background = TIERS[g.tier].raw;
+      tag.textContent = g.focus ? '★ focus' : TIERS[g.tier].label.split(' ')[0];
+      const name = document.createElement('span');
+      name.className = 'name';
+      name.textContent = g.name;
+      item.appendChild(tag);
+      item.appendChild(name);
+      item.addEventListener('click', () => selectGoal(g.id));
+      list.appendChild(item);
+    }
+  }
+
+  // ---------- form ----------
+  const nameIn = document.getElementById('g-name');
+  const notesIn = document.getElementById('g-notes');
+  const tierIn = document.getElementById('g-tier');
+  const focusIn = document.getElementById('g-focus');
+
+  function selectGoal(id) {
+    selectedId = (selectedId === id) ? null : id;
+    const g = goals.find(x => x.id === selectedId);
+    if (g) {
+      nameIn.value = g.name;
+      notesIn.value = g.notes || '';
+      tierIn.value = g.tier;
+      focusIn.checked = !!g.focus;
+      document.getElementById('form-title').textContent = 'Edit goal';
+      document.getElementById('save-btn').textContent = 'Save changes';
+      document.getElementById('edit-actions').style.display = 'flex';
+    } else {
+      resetForm();
+    }
+    render();
+  }
+
+  function resetForm() {
+    selectedId = null;
+    nameIn.value = '';
+    notesIn.value = '';
+    tierIn.value = 'aggressive';
+    focusIn.checked = false;
+    document.getElementById('form-title').textContent = 'Add a goal';
+    document.getElementById('save-btn').textContent = 'Add goal';
+    document.getElementById('edit-actions').style.display = 'none';
+  }
+
+  document.getElementById('save-btn').addEventListener('click', () => {
+    const name = nameIn.value.trim();
+    if (!name) { nameIn.focus(); return; }
+    const wantFocus = focusIn.checked;
+    const focusCount = goals.filter(g => g.focus && g.id !== selectedId).length;
+    if (wantFocus && focusCount >= MAX_FOCUS) {
+      alert('You already have ' + MAX_FOCUS + ' focus goals. The whole point is to keep the center small — demote one first.');
+      return;
+    }
+    if (selectedId) {
+      const g = goals.find(x => x.id === selectedId);
+      Object.assign(g, { name, notes: notesIn.value.trim(), tier: tierIn.value, focus: wantFocus });
+    } else {
+      goals.push({ id: uid(), name, notes: notesIn.value.trim(), tier: tierIn.value, focus: wantFocus });
+    }
+    save();
+    resetForm();
+    render();
+  });
+
+  document.getElementById('cancel-btn').addEventListener('click', () => { resetForm(); render(); });
+  document.getElementById('delete-btn').addEventListener('click', () => {
+    goals = goals.filter(g => g.id !== selectedId);
+    save();
+    resetForm();
+    render();
+  });
+
+  seedIfEmpty();
+  render();
+})();
+</script>
+</body>
+</html>
