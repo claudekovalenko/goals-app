@@ -158,6 +158,35 @@
     box-shadow: 0 6px 20px rgba(0,0,0,.5);
   }
   #tooltip .t-name { font-weight: 600; margin-bottom: 2px; }
+
+  /* moved-in notice */
+  #moved {
+    margin: 4px 28px 0;
+    background: var(--panel);
+    border: 1px solid var(--accent);
+    border-left-width: 3px;
+    border-radius: 10px;
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  #moved p { flex: 1; min-width: 240px; color: var(--text-dim); }
+  #moved p b { color: var(--text); font-weight: 600; }
+  #moved a.go {
+    background: var(--accent);
+    color: #1a1a1a;
+    font-weight: 600;
+    text-decoration: none;
+    border-radius: 8px;
+    padding: 9px 14px;
+    white-space: nowrap;
+  }
+  #moved a.go:hover { filter: brightness(1.15); }
+  #moved button { white-space: nowrap; }
   #tooltip .t-notes { color: var(--text-dim); }
 </style>
 </head>
@@ -166,6 +195,13 @@
   <h1>Orbit</h1>
   <span class="subtitle">A few goals at the center. Everything else in orbit.</span>
 </header>
+<div id="moved">
+  <p><b>Orbit now lives inside Vision.</b> Goals belong with the vision they serve, so the two apps
+  are one — each goal anchored to a vision target instead of floating on its own. Nothing here is
+  lost: open Vision and these goals come across automatically. Orbit stays readable in the meantime.</p>
+  <a class="go" href="https://claudekovalenko.github.io/vision/">Open Vision</a>
+  <button class="btn-ghost" id="export-btn">Export goals</button>
+</div>
 <main>
   <div id="canvas-wrap">
     <svg id="svg" viewBox="0 0 800 800" preserveAspectRatio="xMidYMid meet"></svg>
@@ -449,6 +485,20 @@
     save();
     resetForm();
     render();
+  });
+
+  // For anyone running Orbit somewhere Vision cannot read its storage:
+  // export here, then use "Import a backup" in Vision.
+  document.getElementById('export-btn').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(goals, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'orbit-goals.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
   });
 
   seedIfEmpty();

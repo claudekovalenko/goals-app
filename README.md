@@ -1,5 +1,18 @@
 # Orbit — Goal Tracker
 
+> **Orbit now lives inside [Vision](https://github.com/claudekovalenko/vision).**
+> Goals belong with the vision they serve, so the two apps have been consolidated into one.
+> In Vision each goal is *anchored to a vision target* rather than floating on its own, and
+> the hub shows every goal traced back to what is central — or drifting, if it is anchored
+> to nothing.
+>
+> **Nothing is lost.** Both apps are served from the same origin on GitHub Pages, so opening
+> Vision carries your Orbit goals across automatically; they arrive unanchored, ready to tie
+> to a target. If you use Orbit from somewhere else, hit **Export goals** here and use
+> **Import a backup** in Vision.
+>
+> This app stays up and readable in the meantime. New work happens in Vision.
+
 A single-page goal tracker built around one idea: **only a few goals belong in the center.**
 
 ## The visual model
