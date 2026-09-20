@@ -238,9 +238,10 @@
   function seedIfEmpty() {
     if (goals.length) return;
     goals = [
-      { id: uid(), name: 'Your big goal', notes: 'Edit or delete me — this is a focus goal.', tier: 'core', focus: true },
-      { id: uid(), name: 'Read weekly', notes: '', tier: 'inner', focus: false },
-      { id: uid(), name: 'Stay on budget', notes: '', tier: 'outer', focus: false },
+      { id: uid(), name: 'Walk with the Lord', notes: 'Continue to grow in relationship with Him, and keep it the priority. Everything else serves this.', tier: 'core', focus: true },
+      { id: uid(), name: 'Find a church home', notes: 'Plugged in somewhere that feels like a fit.', tier: 'core', focus: false },
+      { id: uid(), name: 'Body and physique', notes: 'Train consistently. Peak condition.', tier: 'core', focus: false },
+      { id: uid(), name: 'Purity', notes: '', tier: 'core', focus: false },
     ];
     save();
   }
